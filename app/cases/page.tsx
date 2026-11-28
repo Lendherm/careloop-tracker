@@ -29,7 +29,7 @@ export default async function CasePage() {
           <p className="mt-1 text-[#6B7280]">Create the first case to start tracking follow-up.</p>
         </div>
       ): (
-        <div className="over-flow-auto rounded-lg border border-gray-200 bg-white">
+        <div className="overflow-auto rounded-lg border border-gray-200 bg-white">
           <table className="w-full text-left">
             <caption className="sr-only">All screening follow-up cases</caption>
             <thead className="bg-[#F7FAFC] text-sm text-[#1F2933]">

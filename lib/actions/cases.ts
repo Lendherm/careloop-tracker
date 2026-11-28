@@ -63,7 +63,7 @@ export async function createCase(
             ownerId: user.id,
         });
     } catch (error) {
-        console.error('DAtabase error while creating case: ', error);
+        console.error('Database error while creating case: ', error);
         return { message: 'Could not save the case. Please try again later.', values };
     }
 
