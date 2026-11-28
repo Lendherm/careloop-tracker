@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname } from "next/navigation"
 
 const publicLinks = [{ href: "/", label: "Home" }];
 
 const protectedLinks = [
   { href: "/cases", label: "Cases" },
   { href: "/profile", label: "Profile" },
+  { href: "/dashboard", label: "Dashboard" },
 ];
 
 export default function NavLinks({ isLoggedIn }: { isLoggedIn: boolean }) {
