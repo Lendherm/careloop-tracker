@@ -120,3 +120,25 @@ export async function createCaseRecord(input: {
 
     return created.id
 }
+
+export async function closeCaseRecord(input: {
+    caseId: string;
+    closureNote: string;
+    userId: string;
+}): Promise<void> {
+    await prisma.case.update({
+        where: { id: input.caseId },
+        data: {
+            status: 'closed',
+            closureNote: input.closureNote,
+            closedById: input.userId,
+            timeline: {
+                create: {
+                    type: 'closed',
+                    message: `Case closed: ${input.closureNote}`,
+                    createdById: input.userId,
+                },
+            },
+        },
+    });
+}

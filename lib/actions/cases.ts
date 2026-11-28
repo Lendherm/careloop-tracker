@@ -4,7 +4,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/current-user";
-import { createCaseRecord } from "@/lib/cases";
+import { createCaseRecord, closeCaseRecord, getCaseById } from "@/lib/cases";
 
 function today(): string {
     return new Date().toISOString().slice(0, 10);
@@ -69,4 +69,59 @@ export async function createCase(
 
     revalidatePath('/cases');
     redirect(`/cases/${newCaseId}`);
+}
+
+const CloseCaseSchema = z.object({
+    closureNote: z
+        .string()
+        .trim() 
+        .min(10, 'Write a closure note of at least 10 characters.')
+        .max(500, 'closure note must be 500 characters or less.'),
+});
+
+export type CloseCaseState = {
+    errors?: { closureNote?: string[] };
+    message?: string | null;
+    closureNote?: string;
+};
+
+export async function closeCase(
+    caseId: string,
+    prevState: CloseCaseState,
+    formData: FormData
+): Promise<CloseCaseState> {
+    const user = await requireUser();
+    const closureNote = String(formData.get('closureNote') ?? '');
+
+    const validated = CloseCaseSchema.safeParse({ closureNote });
+    if(!validated.success) {
+        return {
+            errors: validated.error.flatten().fieldErrors,
+            message: 'The case was not closed. A closure note is required.',
+            closureNote,
+        };
+    }
+
+    const existing = await getCaseById(caseId);
+    if(!existing) {
+        return { message: 'Case not found'};
+    }
+    if (existing.status === 'closed') {
+        return { message: 'This case is already closed'};
+    }
+
+    try {
+        await closeCaseRecord({
+            caseId,
+            closureNote: validated.data.closureNote,
+            userId: user.id,
+        });
+    } catch (error) {
+        console.error('DAtabase error while closing case: ', error);
+        return { message: 'Could not close the case. Please try again later.', closureNote};
+    }
+
+    revalidatePath('/cases');
+    revalidatePath(`/cases/${caseId}`);
+    redirect(`/cases/${caseId}`);
 }

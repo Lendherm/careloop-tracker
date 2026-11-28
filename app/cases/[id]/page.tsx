@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/current-user";
 import { getCaseById } from "@/lib/cases";
 import  { formatDate } from "@/lib/case-format";
 import CaseStatusBadge from "@/components/CaseStatusBadge";
+import CloseCaseForm from "@/components/CloseCaseForm";
 
 export default async function CaseDetailPage({
     params,
@@ -19,8 +20,8 @@ export default async function CaseDetailPage({
     }
 
     return (
-        <main className="mx-auto mac-w-5xl px-4 py-10">
-            <Link href="/cases" className="text-sm font-semibold text-[#0F6B6B] underline undeline-offset-2">
+        <main className="mx-auto max-w-5xl px-4 py-10">
+            <Link href="/cases" className="text-sm font-semibold text-[#0F6B6B] underline underline-offset-2">
             ← Back to cases
             </Link>
 
@@ -53,14 +54,21 @@ export default async function CaseDetailPage({
                             <dt className="text-sm text-[#6B7280]">Closure Note</dt>
                             <dd className="text-[#1F2933]">
                                 {caseDetail.closureNote}
-                                {caseDetail.closedByName && ` (closed by {caseDetail.closdebyName})`}
+                                {caseDetail.closedByName && ` (closed by {caseDetail.closedbyName})`}
                             </dd>
                         </div>
                     )}
                 </div>
             </section>
 
-            <section aria-labelledby="refferals-heading" className="mb-8 rounded-lg border border-gray-200 bg-white p-6">
+            {caseDetail.status !== 'closed' && (
+                <section aria-labelledby="close-heading" className="mb-8 rounded-lg border border-gray-200 bg-white p-6">
+                    <h2 id="close-heading" className="mb-4 text-xl font-bold text-[#1F2933]">Close this case</h2>
+                    <CloseCaseForm caseId={caseDetail.id} />
+                </section>
+            )}
+
+            <section aria-labelledby="referals-heading" className="mb-8 rounded-lg border border-gray-200 bg-white p-6">
                 <h2 id="referrals-heading" className="mb-4 text-xl font-bold text-[#1F2933]">Referrals</h2>
                 {caseDetail.referrals.length === 0 ? (
                     <p className="text-[#6B7280]">No referrals yet</p>
@@ -82,6 +90,7 @@ export default async function CaseDetailPage({
 
             <section aria-labelledby="timeline-heading" className="rounded-lg border border-gray-200 bg-white p-6">
                 <h2 id="timeline-heading" className="mb-4 text-xl font-bold text-[#1F2933]">Timeline</h2>
+                <ul className="space-y-3">
                 {caseDetail.timeline.map((event) => (
                     <li key={event.id}>
                         <p className="font-semibold text-[#1F2933]">{event.message}</p>
@@ -91,6 +100,7 @@ export default async function CaseDetailPage({
                         </p>
                     </li>
                 ))}
+                </ul>
             </section>
         </main>
     );
