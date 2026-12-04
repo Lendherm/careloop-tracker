@@ -24,6 +24,15 @@ export default async function CasesPage() {
               : "Cases you own."}
           </p>
         </div>
+        {isCoordinator ? (
+          <Link
+            href="/coordinator"
+            className="rounded-md border border[#0F6B6B] px-4 py-2 text-sm font-medium text-[#0F6B6B] hover:bg-[#E6F2F2]"
+          >
+            Coordinator Queue
+          </Link>
+        ): null }
+        
         <Link
           href="/cases/new"
           className="rounded-md bg-[#0F6B6B] px-4 py-2 text-sm font-medium text-white hover:bg-[#0c5a5a]"
