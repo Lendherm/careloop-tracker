@@ -62,9 +62,12 @@ Auth provider: **Auth.js v5** (Credentials), not Clerk.
 1. Register with a role → auto sign-in → `/cases`
 2. Create a case (patient code + result date) → detail with timeline
 3. Edit case status/fields → timeline event recorded
-4. Soft-delete (close) a case from the detail page with a closure note
-5. Update profile name/organization at `/profile`
-6. Sign out from header or profile
+4. On an open case, a clinician can send a referral to another clinician
+5. The receiving clinician can accept or reject; the sender can edit or cancel while pending
+6. Coordinators see rejected referrals in a follow-up section on `/cases`
+7. Soft-delete (close) a case from the detail page with a closure note
+8. Update profile name/organization at `/profile`
+9. Sign out from header or profile
 
 ## CRUD coverage (graders)
 
@@ -90,9 +93,11 @@ Auth provider: **Auth.js v5** (Credentials), not Clerk.
 | Method | Path | Description |
 |---|---|---|
 | `GET` / `POST` | `/api/auth/[...nextauth]` | Auth.js handlers |
-| `GET` | `/api/cases` | Returns accessible cases for the signed-in user (Prisma). Consumed by `CasesListClient`. |
+| `GET` | `/api/cases` | Returns accessible cases for the signed-in user (Prisma), including rejected-referral counts for coordinators. Consumed by `CasesListClient`. |
 
-Mutations for auth, profile, and cases also use Server Actions in `lib/actions/`.
+Mutations for auth, profile, cases, and referrals use Server Actions in `lib/actions/`.
+Referral lifecycle actions are in `lib/actions/referrals.ts`; the receiving clinician
+can view a case while its referral is pending.
 
 ## Architecture
 
@@ -127,7 +132,6 @@ Protected routes are gated by Auth.js middleware (`/profile`, `/cases`, etc.).
 
 ## Known Issues / Opportunities
 
-- Referrals create/accept/reject UI (#6) not finished
 - Coordinator queue filters (#7) not finished
 - Dashboard metrics portion of (#8) not finished (soft-close with note is implemented)
 - Teammate PRs #11/#12 overlap #10 MVP and remain open for history; production tracks `main` (merged #10)

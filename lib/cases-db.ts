@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import type { Role } from "@/lib/types";
 
-export async function listAccessibleCases(user: {
-  id: string;
-  role: Role;
-}) {
+export async function listAccessibleCases(user: { id: string; role: Role }) {
   if (user.role === "coordinator") {
     return prisma.case.findMany({
       include: {
@@ -16,7 +13,19 @@ export async function listAccessibleCases(user: {
   }
 
   return prisma.case.findMany({
-    where: { ownerId: user.id },
+    where: {
+      OR: [
+        { ownerId: user.id },
+        {
+          referrals: {
+            some: {
+              toUserId: user.id,
+              status: "pending",
+            },
+          },
+        },
+      ],
+    },
     include: {
       owner: { select: { id: true, name: true, role: true } },
       _count: { select: { referrals: true, timeline: true } },
@@ -56,9 +65,41 @@ export async function canAccessCase(
   return caseOwnerId === user.id;
 }
 
+export async function canViewCase(
+  caseId: string,
+  caseOwnerId: string | null | undefined,
+  user: { id: string; role: Role }
+) {
+  if (await canAccessCase(caseOwnerId, user)) return true;
+  if (user.role !== "clinician") return false;
+
+  const pendingReferral = await prisma.referral.findFirst({
+    where: {
+      caseId,
+      toUserId: user.id,
+      status: "pending",
+    },
+    select: { id: true },
+  });
+
+  return pendingReferral !== null;
+}
+
 export async function listAssignableOwners() {
   return prisma.user.findMany({
     select: { id: true, name: true, role: true, email: true },
+    orderBy: { name: "asc" },
+  });
+}
+
+export async function listReferralRecipients(senderId: string) {
+  return prisma.user.findMany({
+    where: {
+      id: { not: senderId },
+      role: "clinician",
+      deactivatedAt: null,
+    },
+    select: { id: true, name: true, email: true },
     orderBy: { name: "asc" },
   });
 }

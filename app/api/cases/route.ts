@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { listAccessibleCases } from "@/lib/cases-db";
+import { prisma } from "@/lib/prisma";
 import type { Role } from "@/lib/types";
 
 export async function GET() {
@@ -10,10 +11,25 @@ export async function GET() {
   }
 
   try {
+    const role = session.user.role as Role;
     const cases = await listAccessibleCases({
       id: session.user.id,
-      role: session.user.role as Role,
+      role,
     });
+    const rejectedReferrals =
+      role === "coordinator" && cases.length > 0
+        ? await prisma.referral.groupBy({
+            by: ["caseId"],
+            where: {
+              caseId: { in: cases.map((item) => item.id) },
+              status: "rejected",
+            },
+            _count: { _all: true },
+          })
+        : [];
+    const rejectedReferralCounts = new Map(
+      rejectedReferrals.map(({ caseId, _count }) => [caseId, _count._all])
+    );
 
     return NextResponse.json(
       cases.map((item) => ({
@@ -26,9 +42,11 @@ export async function GET() {
         updatedAt: item.updatedAt.toISOString(),
         timelineCount: item._count.timeline,
         referralCount: item._count.referrals,
+        rejectedReferralCount: rejectedReferralCounts.get(item.id) ?? 0,
       }))
     );
-  } catch {
+  } catch (error) {
+    console.error("Failed to load cases.", error);
     return NextResponse.json(
       { error: "Failed to load cases" },
       { status: 500 }

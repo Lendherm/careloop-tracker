@@ -21,7 +21,7 @@ export default async function CasesPage() {
           <p className="mt-1 text-[#6B7280]">
             {isCoordinator
               ? "All cases across the pathway."
-              : "Cases you own."}
+              : "Cases you own or have been referred."}
           </p>
         </div>
         <Link

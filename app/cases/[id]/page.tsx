@@ -2,13 +2,13 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import CloseCaseForm from "@/components/CloseCaseForm";
-import { canAccessCase, getCaseDetail } from "@/lib/cases-db";
+import ReferralManager from "@/components/ReferralManager";
 import {
-  CASE_STATUS_LABELS,
-  REFERRAL_STATUS_LABELS,
-  ROLE_LABELS,
-  formatDate,
-} from "@/lib/labels";
+  canViewCase,
+  getCaseDetail,
+  listReferralRecipients,
+} from "@/lib/cases-db";
+import { CASE_STATUS_LABELS, ROLE_LABELS, formatDate } from "@/lib/labels";
 import type { CaseStatus, ReferralStatus, Role } from "@/lib/types";
 
 export default async function CaseDetailPage(props: {
@@ -30,9 +30,29 @@ export default async function CaseDetailPage(props: {
     role: session.user.role as Role,
   };
 
-  if (!(await canAccessCase(caseItem.ownerId, user))) {
+  if (!(await canViewCase(caseItem.id, caseItem.ownerId, user))) {
     redirect("/cases");
   }
+
+  const canSendReferral =
+    user.role === "clinician" &&
+    caseItem.ownerId === user.id &&
+    caseItem.status === "open";
+  const canManageCase =
+    user.role === "coordinator" || caseItem.ownerId === user.id;
+  const referralRecipients = canSendReferral
+    ? await listReferralRecipients(user.id)
+    : [];
+  const referrals = caseItem.referrals.map((referral) => ({
+    id: referral.id,
+    fromUserId: referral.fromUserId,
+    fromUserName: referral.fromUser.name,
+    toUserId: referral.toUserId,
+    toUserName: referral.toUser.name,
+    status: referral.status as ReferralStatus,
+    notes: referral.notes,
+    createdAt: referral.createdAt.toISOString(),
+  }));
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10">
@@ -53,12 +73,14 @@ export default async function CaseDetailPage(props: {
           >
             Back
           </Link>
-          <Link
-            href={`/cases/${caseItem.id}/edit`}
-            className="rounded-md bg-[#0F6B6B] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#0c5a5a]"
-          >
-            Edit case
-          </Link>
+          {canManageCase ? (
+            <Link
+              href={`/cases/${caseItem.id}/edit`}
+              className="rounded-md bg-[#0F6B6B] px-3 py-1.5 text-sm font-medium text-white hover:bg-[#0c5a5a]"
+            >
+              Edit case
+            </Link>
+          ) : null}
         </div>
       </div>
 
@@ -84,9 +106,7 @@ export default async function CaseDetailPage(props: {
             </h2>
             <p className="mt-1 text-sm text-[#1F2933]">
               {caseItem.closureNote ?? "Closed"}
-              {caseItem.closedBy
-                ? ` · by ${caseItem.closedBy.name}`
-                : ""}
+              {caseItem.closedBy ? ` · by ${caseItem.closedBy.name}` : ""}
             </p>
           </div>
         ) : null}
@@ -118,42 +138,19 @@ export default async function CaseDetailPage(props: {
         )}
       </section>
 
-      {caseItem.status !== "closed" ? (
+      {canManageCase && caseItem.status !== "closed" ? (
         <CloseCaseForm caseId={caseItem.id} />
       ) : null}
 
-      <section className="mt-8">
-        <h2 className="mb-3 text-xl font-semibold text-[#1F2933]">Referrals</h2>
-        {caseItem.referrals.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-slate-300 bg-white px-4 py-6 text-sm text-[#6B7280]">
-            No referrals on this case yet.
-          </p>
-        ) : (
-          <ul className="space-y-3">
-            {caseItem.referrals.map((referral) => (
-              <li
-                key={referral.id}
-                className="rounded-lg border border-slate-200 bg-white p-4"
-              >
-                <p className="text-sm font-medium text-[#1F2933]">
-                  {referral.fromUser.name} → {referral.toUser.name}
-                </p>
-                <p className="mt-1 text-xs text-[#6B7280]">
-                  {
-                    REFERRAL_STATUS_LABELS[
-                      referral.status as ReferralStatus
-                    ]
-                  }{" "}
-                  · {formatDate(referral.createdAt)}
-                </p>
-                {referral.notes ? (
-                  <p className="mt-2 text-sm text-[#6B7280]">{referral.notes}</p>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <ReferralManager
+        caseId={caseItem.id}
+        caseOwnerId={caseItem.ownerId}
+        caseStatus={caseItem.status as CaseStatus}
+        currentUserId={user.id}
+        currentUserRole={user.role}
+        referrals={referrals}
+        recipients={referralRecipients}
+      />
     </main>
   );
 }

@@ -2,11 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import {
-  CASE_STATUS_LABELS,
-  ROLE_LABELS,
-  formatDate,
-} from "@/lib/labels";
+import { CASE_STATUS_LABELS, ROLE_LABELS, formatDate } from "@/lib/labels";
 import type { CaseStatus, Role } from "@/lib/types";
 
 type CaseListItem = {
@@ -19,6 +15,7 @@ type CaseListItem = {
   updatedAt: string;
   timelineCount: number;
   referralCount: number;
+  rejectedReferralCount: number;
 };
 
 export default function CasesListClient({
@@ -99,37 +96,77 @@ export default function CasesListClient({
     );
   }
 
+  const rejectedCases = isCoordinator
+    ? cases.filter((item) => item.rejectedReferralCount > 0)
+    : [];
+
   return (
-    <ul className="space-y-3">
-      {cases.map((item) => (
-        <li key={item.id}>
-          <Link
-            href={`/cases/${item.id}`}
-            className="block rounded-lg border border-slate-200 bg-white p-4 transition hover:border-[#0F6B6B]/40 hover:shadow-sm"
+    <>
+      {rejectedCases.length > 0 ? (
+        <section
+          aria-labelledby="rejected-referrals-heading"
+          className="mb-8 rounded-lg border border-amber-300 bg-amber-50 p-5"
+        >
+          <h2
+            id="rejected-referrals-heading"
+            className="text-lg font-semibold text-amber-950"
           >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2 className="text-lg font-semibold text-[#1F2933]">
-                  {item.patientCode}
-                </h2>
-                <p className="mt-1 text-sm text-[#6B7280]">
-                  Owner: {item.ownerName ?? "Unassigned"}
-                  {item.ownerRole
-                    ? ` · ${ROLE_LABELS[item.ownerRole]}`
-                    : ""}
-                </p>
+            Rejected referrals · coordinator follow-up
+          </h2>
+          <p className="mt-1 text-sm text-amber-900">
+            These cases need a coordinator to arrange the next step.
+          </p>
+          <ul className="mt-4 space-y-2">
+            {rejectedCases.map((item) => (
+              <li key={item.id}>
+                <Link
+                  href={`/cases/${item.id}`}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-white px-4 py-3 text-sm hover:border-amber-400"
+                >
+                  <span className="font-medium text-[#1F2933]">
+                    {item.patientCode}
+                  </span>
+                  <span className="font-medium text-amber-900">
+                    {item.rejectedReferralCount} rejected{" "}
+                    {item.rejectedReferralCount === 1
+                      ? "referral"
+                      : "referrals"}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+      <ul className="space-y-3">
+        {cases.map((item) => (
+          <li key={item.id}>
+            <Link
+              href={`/cases/${item.id}`}
+              className="block rounded-lg border border-slate-200 bg-white p-4 transition hover:border-[#0F6B6B]/40 hover:shadow-sm"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg font-semibold text-[#1F2933]">
+                    {item.patientCode}
+                  </h2>
+                  <p className="mt-1 text-sm text-[#6B7280]">
+                    Owner: {item.ownerName ?? "Unassigned"}
+                    {item.ownerRole ? ` · ${ROLE_LABELS[item.ownerRole]}` : ""}
+                  </p>
+                </div>
+                <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-[#0F6B6B]">
+                  {CASE_STATUS_LABELS[item.status]}
+                </span>
               </div>
-              <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-medium text-[#0F6B6B]">
-                {CASE_STATUS_LABELS[item.status]}
-              </span>
-            </div>
-            <p className="mt-3 text-sm text-[#6B7280]">
-              Result issued {formatDate(item.resultIssuedAt)} ·{" "}
-              {item.timelineCount} timeline · {item.referralCount} referrals
-            </p>
-          </Link>
-        </li>
-      ))}
-    </ul>
+              <p className="mt-3 text-sm text-[#6B7280]">
+                Result issued {formatDate(item.resultIssuedAt)} ·{" "}
+                {item.timelineCount} timeline · {item.referralCount} referrals
+              </p>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
